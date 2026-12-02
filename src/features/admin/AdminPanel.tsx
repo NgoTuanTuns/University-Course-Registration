@@ -3,7 +3,10 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import * as api from "../../api";
 import type { AdminStudyPlanSummaryResponse } from "../../types";
 import { formatPrereqCycleMessage } from "../registration/helpers";
-import { pinCourseInDag } from "../prerequisites/PrerequisiteGraphView";
+import {
+  pinCourseInDag,
+  unpinCourseInDag,
+} from "../prerequisites/PrerequisiteGraphView";
 
 export default function AdminPanel({
   notify,
@@ -295,6 +298,7 @@ function AdminPrereqs({ notify }: { notify: (s: string) => void }) {
   const remove = async (prereq: number) => {
     try {
       await api.deleteAdminPrerequisite(courseId, prereq);
+      unpinCourseInDag(courseId, prereq);
       await load(courseId);
       notify("Đã xóa điều kiện tiên quyết");
     } catch (e) {

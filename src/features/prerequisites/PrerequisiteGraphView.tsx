@@ -57,6 +57,19 @@ export function pinCourseInDag(...courseIds: number[]): void {
   }
 }
 
+export function unpinCourseInDag(...courseIds: number[]): void {
+  try {
+    const raw = window.localStorage.getItem(PINNED_DAG_STORAGE_KEY);
+    if (!raw) return;
+    const prev: number[] = JSON.parse(raw);
+    const removeSet = new Set(courseIds);
+    const next = prev.filter((id) => !removeSet.has(id));
+    window.localStorage.setItem(PINNED_DAG_STORAGE_KEY, JSON.stringify(next));
+  } catch {
+    // Ignore storage errors in restricted contexts
+  }
+}
+
 function getPinnedDagCourseIds(): Set<number> {
   try {
     const raw = window.localStorage.getItem(PINNED_DAG_STORAGE_KEY);
@@ -384,20 +397,38 @@ export default function PrerequisiteGraphView({
     const ids = new Set<number>();
     if (!graph) return ids;
     const pinned = getPinnedDagCourseIds();
-    const customIds = new Set<number>();
+    const coreKitIds = new Set<number>();
+    const customCourseIds = new Set<number>();
+
     for (const n of graph.nodes) {
       if (KIT_CODES.has(n.code)) {
         ids.add(n.id);
-      } else if (pinned.has(n.id) || !SEEDED_CODE_PATTERN.test(n.code)) {
+        coreKitIds.add(n.id);
+      } else if (!SEEDED_CODE_PATTERN.test(n.code)) {
+        // Brand-new custom courses (e.g. INT6767) always show in KIT view
         ids.add(n.id);
-        customIds.add(n.id);
+        customCourseIds.add(n.id);
       }
     }
-    // Include direct neighbors of custom/newly added courses so their edges render
-    if (customIds.size > 0) {
+
+    // For pinned seeded courses (e.g. ELE101 linked to INT101 for demo),
+    // only include them while they STILL have a direct edge to a core KIT course.
+    if (pinned.size > 0) {
       for (const e of graph.edges) {
-        if (customIds.has(e.courseId)) ids.add(e.prereqCourseId);
-        if (customIds.has(e.prereqCourseId)) ids.add(e.courseId);
+        if (pinned.has(e.courseId) && coreKitIds.has(e.prereqCourseId)) {
+          ids.add(e.courseId);
+        }
+        if (pinned.has(e.prereqCourseId) && coreKitIds.has(e.courseId)) {
+          ids.add(e.prereqCourseId);
+        }
+      }
+    }
+
+    // For custom courses, include their direct prerequisite/dependent neighbors so arrows render
+    if (customCourseIds.size > 0) {
+      for (const e of graph.edges) {
+        if (customCourseIds.has(e.courseId)) ids.add(e.prereqCourseId);
+        if (customCourseIds.has(e.prereqCourseId)) ids.add(e.courseId);
       }
     }
     return ids;
@@ -1651,9 +1682,7 @@ export default function PrerequisiteGraphView({
               }}
             >
               <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <b style={{ fontSize: 16 }}>
-                  Đồ thị tiên quyết (Airflow DAG View)
-                </b>
+                <b style={{ fontSize: 16 }}>Đồ thị tiên quyết</b>
                 {graph && (
                   <span className="pill">
                     Tích lũy: {graph.studentAccumulatedCredits} TC
