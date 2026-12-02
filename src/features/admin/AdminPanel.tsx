@@ -904,7 +904,10 @@ function AdminRegistrationPhases({
       setEndsAtLocal("");
       return;
     }
-    const target = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+    const parsed = endsAtLocal ? new Date(endsAtLocal).getTime() : Number.NaN;
+    const base =
+      !Number.isNaN(parsed) && parsed > Date.now() ? parsed : Date.now();
+    const target = new Date(base + days * 24 * 60 * 60 * 1000);
     setEndsAtLocal(toDatetimeLocalValue(target.toISOString()));
   };
 
@@ -1025,13 +1028,15 @@ function AdminRegistrationPhases({
                 className="filter-grid"
                 style={{ gridTemplateColumns: "1fr 1.4fr" }}
               >
-                <label>
-                  Thời điểm kết thúc giai đoạn (đếm ngược cho sinh viên)
-                  <input
-                    type="datetime-local"
-                    value={endsAtLocal}
-                    onChange={(e) => setEndsAtLocal(e.target.value)}
-                  />
+                <div>
+                  <label>
+                    Thời điểm kết thúc giai đoạn (đếm ngược cho sinh viên)
+                    <input
+                      type="datetime-local"
+                      value={endsAtLocal}
+                      onChange={(e) => setEndsAtLocal(e.target.value)}
+                    />
+                  </label>
                   <div
                     className="actions"
                     style={{ marginTop: 8, gap: 6, flexWrap: "wrap" }}
@@ -1065,7 +1070,7 @@ function AdminRegistrationPhases({
                       Bỏ hạn
                     </button>
                   </div>
-                </label>
+                </div>
 
                 <label>
                   Thông báo hiển thị trên cổng sinh viên
